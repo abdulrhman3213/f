@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSCE Internal Medicine - Progress Tracker</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --card-bg: #ffffff;
+            --text: #2c3e50;
+            --text-secondary: #5a6c7d;
+            --border: #e2e8f0;
+            --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.10);
+            --navy: #1a2740;
+            --accent-blue: #3b6fb6;
+            --stage-1: #5b8cc9;
+            --stage-1-bg: #e8f1fb;
+            --stage-1-fill: #3b7dd8;
+            --stage-2: #e8963a;
+            --stage-2-bg: #fef5eb;
+            --stage-2-fill: #e8963a;
+            --stage-3: #7c5cbf;
+            --stage-3-bg: #f3effb;
+            --stage-3-fill: #7c5cbf;
+            --stage-4: #2ea87a;
+            --stage-4-bg: #eaf8f2;
+            --stage-4-fill: #2ea87a;
+            --row-hover: #f8fafc;
+            --row-alt: #fafbfc;
+            --badge-dynamic: #3b6fb6;
+            --badge-static: #5d8a68;
+            --radius: 10px;
+            --radius-sm: 6px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Header ───────────────────── */
+        .header {
+            background: var(--navy);
+            color: #fff;
+            padding: 20px 28px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .header-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            line-height: 1.2;
+        }
+        .header h1 span {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 400;
+            opacity: 0.7;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            transition: var(--transition);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            color: #fff;
+        }
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+        .btn-danger {
+            background: rgba(220, 80, 70, 0.85);
+            color: #fff;
+            border: 1.5px solid transparent;
+        }
+        .btn-danger:hover {
+            background: #d94a40;
+        }
+        .btn-export {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+        }
+        .btn-export:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        /* ── Main Container ──────────── */
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 24px 20px 60px;
+        }
+
+        /* ── Stats Bar ──────────────── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: var(--transition);
+        }
+        .stat-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-1px);
+        }
+        .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .stat-icon.blue {
+            background: #e8f1fb;
+            color: var(--accent-blue);
+        }
+        .stat-icon.green {
+            background: #eaf8f2;
+            color: #2ea87a;
+        }
+        .stat-icon.purple {
+            background: #f3effb;
+            color: #7c5cbf;
+        }
+        .stat-icon.orange {
+            background: #fef5eb;
+            color: #e8963a;
+        }
+        .stat-info .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1;
+        }
+        .stat-info .stat-label {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* ── Overall Progress ───────── */
+        .overall-progress-wrap {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 18px 22px;
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .overall-progress-wrap .progress-label {
+            font-weight: 700;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            letter-spacing: 0.01em;
+        }
+        .progress-bar-outer {
+            flex: 1;
+            min-width: 180px;
+            height: 12px;
+            background: #e9edf2;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .progress-bar-inner {
+            height: 100%;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #3b7dd8, #2ea87a);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+        }
+        .progress-pct {
+            font-weight: 700;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            min-width: 44px;
+            text-align: right;
+            color: var(--accent-blue);
+        }
+
+        /* ── Section Card ───────────── */
+        .section-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 22px;
+            cursor: pointer;
+            user-select: none;
+            border-bottom: 1px solid transparent;
+            transition: var(--transition);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .section-header:hover {
+            background: #fafbfc;
+        }
+        .section-header.collapsed {
+            border-bottom: 1px solid var(--border);
+        }
+        .section-title-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .section-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .badge-dynamic {
+            background: #e8f1fb;
+            color: #3b6fb6;
+        }
+        .badge-static {
+            background: #e6f0e9;
+            color: #4a7a5a;
+        }
+        .section-title {
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: -0.01em;
+        }
+        .section-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+        .section-meta .mini-bar {
+            width: 90px;
+            height: 7px;
+            background: #e9edf2;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .section-meta .mini-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: #3b7dd8;
+            transition: width 0.4s ease;
+        }
+        .collapse-arrow {
+            font-size: 1.2rem;
+            transition: transform 0.25s ease;
+            color: #8899aa;
+            flex-shrink: 0;
+        }
+        .section-header.collapsed .collapse-arrow {
+            transform: rotate(-90deg);
+        }
+        .section-body {
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+        }
+        .section-body.hidden {
+            max-height: 0 !important;
+        }
+
+        /* ── Table ──────────────────── */
+        .table-wrap {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            min-width: 800px;
+        }
+        thead th {
+            background: #f8f9fb;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 700;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #5a6c7d;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+        }
+        thead th.check-col {
+            text-align: center;
+            width: 52px;
+            min-width: 52px;
+        }
+        thead th.col-stage-1 {
+            color: var(--stage-1-fill);
+        }
+        thead th.col-stage-2 {
+            color: var(--stage-2-fill);
+        }
+        thead th.col-stage-3 {
+            color: var(--stage-3-fill);
+        }
+        thead th.col-stage-4 {
+            color: var(--stage-4-fill);
+        }
+        tbody td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #f0f2f5;
+            vertical-align: middle;
+        }
+        tbody tr {
+            transition: background 0.15s ease;
+        }
+        tbody tr:hover {
+            background: var(--row-hover);
+        }
+        tbody tr.row-alt {
+            background: var(--row-alt);
+        }
+        tbody tr.row-alt:hover {
+            background: #f0f3f6;
+        }
+        .file-num {
+            font-weight: 600;
+            color: #8899aa;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            min-width: 55px;
+        }
+        .file-range {
+            font-weight: 600;
+            white-space: nowrap;
+            color: var(--text);
+            font-size: 0.84rem;
+        }
+        .file-topic {
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            max-width: 300px;
+        }
+        .file-topic.empty {
+            color: #c4cdd5;
+            font-style: italic;
+            font-size: 0.78rem;
+        }
+        .row-progress-cell {
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        /* ── Custom Checkbox Circles ── */
+        .check-group {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            align-items: center;
+        }
+        .check-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid #d5dce5;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            background: #fff;
+            flex-shrink: 0;
+            position: relative;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .check-circle:hover {
+            border-color: #b0bec5;
+            transform: scale(1.06);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .check-circle:active {
+            transform: scale(0.92);
+            transition: transform 0.08s ease;
+        }
+        .check-circle.checked {
+            border-color: transparent;
+            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% {
+                transform: scale(0.7);
+            }
+            60% {
+                transform: scale(1.12);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        .check-circle.stage-1.checked {
+            background: var(--stage-1-fill);
+            border-color: var(--stage-1-fill);
+            box-shadow: 0 3px 10px rgba(59, 125, 216, 0.3);
+        }
+        .check-circle.stage-2.checked {
+            background: var(--stage-2-fill);
+            border-color: var(--stage-2-fill);
+            box-shadow: 0 3px 10px rgba(232, 150, 58, 0.3);
+        }
+        .check-circle.stage-3.checked {
+            background: var(--stage-3-fill);
+            border-color: var(--stage-3-fill);
+            box-shadow: 0 3px 10px rgba(124, 92, 191, 0.3);
+        }
+        .check-circle.stage-4.checked {
+            background: var(--stage-4-fill);
+            border-color: var(--stage-4-fill);
+            box-shadow: 0 3px 10px rgba(46, 168, 122, 0.3);
+        }
+        .check-circle .check-symbol {
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: all 0.15s ease;
+            line-height: 1;
+        }
+        .check-circle.checked .check-symbol {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ── Tooltip-style stage labels on hover ── */
+        .check-circle {
+            --tooltip-text: '';
+        }
+        .check-circle:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: #fff;
+            font-size: 0.68rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            white-space: nowrap;
+            pointer-events: none;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            z-index: 10;
+        }
+
+        /* ── Search ─────────────────── */
+        .search-wrap {
+            position: relative;
+            margin-bottom: 18px;
+        }
+        .search-wrap input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            border-radius: 10px;
+            border: 1.5px solid #e2e8f0;
+            font-size: 0.9rem;
+            background: #fff;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            font-family: inherit;
+        }
+        .search-wrap input:focus {
+            outline: none;
+            border-color: #3b7dd8;
+            box-shadow: 0 0 0 3px rgba(59, 125, 216, 0.1);
+        }
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            color: #aab5c0;
+            pointer-events: none;
+        }
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #a0aab4;
+            font-size: 0.95rem;
+            display: none;
+        }
+
+        /* ── Toast ──────────────────── */
+        .toast {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #2c3e50;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 999;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            letter-spacing: 0.01em;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ── Responsive ────────────── */
+        @media (max-width: 768px) {
+            .header {
+                padding: 14px 16px;
+            }
+            .header h1 {
+                font-size: 1.05rem;
+            }
+            .header-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+                border-radius: 8px;
+            }
+            .container {
+                padding: 14px 10px 40px;
+            }
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+            .stat-card {
+                padding: 12px 14px;
+                gap: 10px;
+            }
+            .stat-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+            .stat-info .stat-value {
+                font-size: 1.2rem;
+            }
+            .btn {
+                padding: 7px 11px;
+                font-size: 0.76rem;
+                border-radius: 6px;
+            }
+            .check-circle {
+                width: 28px;
+                height: 28px;
+                border-width: 1.8px;
+            }
+            .check-circle .check-symbol {
+                font-size: 12px;
+            }
+            thead th.check-col {
+                width: 38px;
+                min-width: 38px;
+            }
+            table {
+                font-size: 0.78rem;
+                min-width: 680px;
+            }
+            .file-topic {
+                max-width: 160px;
+                font-size: 0.74rem;
+            }
+            .section-header {
+                padding: 12px 14px;
+            }
+            .section-title {
+                font-size: 0.88rem;
+            }
+        }
+        @media (max-width: 420px) {
+            .stats-bar {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .stat-card {
+                padding: 10px;
+                gap: 6px;
+            }
+            .stat-info .stat-value {
+                font-size: 1rem;
+            }
+            .check-circle {
+                width: 26px;
+                height: 26px;
+            }
+            .check-circle .check-symbol {
+                font-size: 11px;
+            }
+            .check-group {
+                gap: 3px;
+            }
+            table {
+                min-width: 600px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── Header ───────────────────── -->
+    <header class="header">
+        <div class="header-left">
+            <div class="header-icon">🩺</div>
+            <h1>OSCE Internal Medicine Tracker<span>Dynamic &amp; Static Collections</span></h1>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-outline" onclick="expandAll()" title="Expand all sections">📂 Expand All</button>
+            <button class="btn btn-outline" onclick="collapseAll()" title="Collapse all sections">📁 Collapse All</button>
+            <button class="btn btn-export" onclick="exportProgress()">📋 Copy Summary</button>
+            <button class="btn btn-danger" onclick="resetProgress()" title="Clear all progress">🔄 Reset All</button>
+        </div>
+    </header>
+
+    <!-- ── Main Content ────────────── -->
+    <div class="container">
+        <!-- Search -->
+        <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search files by topic, page range, or keywords..." oninput="filterRows()">
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-card">
+                <div class="stat-icon blue">📚</div>
+                <div class="stat-info"><div class="stat-value" id="statTotal">51</div><div class="stat-label">Total Files</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon green">✅</div>
+                <div class="stat-info"><div class="stat-value" id="statMastered">0</div><div class="stat-label">Fully Mastered</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">📖</div>
+                <div class="stat-info"><div class="stat-value" id="statInProgress">0</div><div class="stat-label">In Progress</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon purple">📊</div>
+                <div class="stat-info"><div class="stat-value" id="statPct">0%</div><div class="stat-label">Overall Progress</div></div>
+            </div>
+        </div>
+
+        <!-- Overall Progress Bar -->
+        <div class="overall-progress-wrap">
+            <span class="progress-label">📈 Overall Completion</span>
+            <div class="progress-bar-outer">
+                <div class="progress-bar-inner" id="overallProgressBar"></div>
+            </div>
+            <span class="progress-pct" id="overallProgressPct">0%</span>
+        </div>
+
+        <div id="noResults" class="no-results">😕 No files match your search. Try adjusting your query.</div>
+
+        <!-- Sections will be injected by JavaScript -->
+        <div id="sectionsContainer"></div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        (function() {
+            // ──────────────────────────────────────
+            // DATA
+            // ──────────────────────────────────────
+            const dynamicFiles = [
+                { range: '004-008', topic: '' },
+                { range: '009-013', topic: 'Heart Failure and Angina Patient Advice' },
+                { range: '014-019', topic: 'Fever Evaluation and Medical History Taking' },
+                { range: '020-024', topic: '' },
+                { range: '025-029', topic: 'Hepatitis B Treatment and Medical Follow-up' },
+                { range: '030-034', topic: 'Causes of Clubbing and Cyanosis' },
+                { range: '035-040', topic: '' },
+                { range: '041-045', topic: '' },
+                { range: '046-054', topic: '' },
+                { range: '055-059', topic: 'Neck and Back Pain Assessment' },
+                { range: '060-064', topic: '' },
+                { range: '065-069', topic: '' },
+                { range: '070-074', topic: '' },
+                { range: '075-078', topic: '' },
+                { range: '079-083', topic: '' },
+                { range: '084-089', topic: '' },
+                { range: '090-094', topic: '' },
+                { range: '095-099', topic: '' },
+                { range: '100-104', topic: '' },
+                { range: '105-109', topic: 'Cerebellar Examination (Finger-Nose and Knee-Heel Tests)' },
+                { range: '110-113', topic: '' },
+            ];
+
+            const staticFiles = [
+                { range: '004-015', topic: '' },
+                { range: '016-027', topic: '' },
+                { range: '028-039', topic: 'Facial Nerve Palsy and Optic Nerve Evaluation' },
+                { range: '040-051', topic: '' },
+                { range: '052-063', topic: '' },
+                { range: '064-075', topic: 'Myopathy, NMJ Disorders, and Chorea' },
+                { range: '076-087', topic: '' },
+                { range: '088-099',
+                    topic: 'Cavernous Sinus Thrombosis and Neurology Exams (Headaches, Paralysis, Stroke)' },
+                { range: '100-111', topic: 'Sensory Lesions, Visual Field Defects, and Focal Motor Seizures' },
+                { range: '112-122', topic: 'Clinical Signs (Edema, Cyanosis, Clubbing) and Pericardial Effusion' },
+                { range: '123-134', topic: '' },
+                { range: '135-146', topic: '' },
+                { range: '147-158', topic: '' },
+                { range: '159-170', topic: '' },
+                { range: '171-182', topic: '' },
+                { range: '183-194', topic: '' },
+                { range: '195-206', topic: 'Infectious Diseases, Fever Patterns, and CSF Analysis' },
+                { range: '207-218', topic: '' },
+                { range: '219-230', topic: '' },
+                { range: '231-241', topic: '' },
+                { range: '242-253', topic: 'Radiology Basics: CT, MRI, and Fluoroscopy Principles' },
+                { range: '254-265', topic: '' },
+                { range: '266-277', topic: '' },
+                { range: '278-289', topic: 'Abdominal Imaging: Biliary Tract, Cholecystitis, and Hepatic Lesions' },
+                { range: '290-301', topic: 'Pediatric Abdominal Trauma and Appendicitis Imaging' },
+                { range: '302-313', topic: '' },
+                { range: '314-325', topic: '' },
+                { range: '326-337', topic: 'Brain MRI Sequences and Stroke Neuroimaging' },
+                { range: '338-349', topic: '' },
+                { range: '350-363', topic: 'MRI Sequences, Neuro-radiology Guidelines, and General Radiology Cases' },
+            ];
+
+            const sections = [
+                {
+                    id: 'dynamic',
+                    title: 'OSCE Dynamic Internal Medicine I',
+                    badge: 'Dynamic',
+                    badgeClass: 'badge-dynamic',
+                    prefix: 'D',
+                    files: dynamicFiles,
+                },
+                {
+                    id: 'static',
+                    title: 'OSCE Static IM Collection',
+                    badge: 'Static',
+                    badgeClass: 'badge-static',
+                    prefix: 'S',
+                    files: staticFiles,
+                },
+            ];
+
+            const stageLabels = ['Read', 'Notes Made', 'Reviewed', 'Mastered'];
+            const stageClasses = ['stage-1', 'stage-2', 'stage-3', 'stage-4'];
+            const stageSymbols = ['📖', '📝', '🔄', '⭐'];
+
+            // ──────────────────────────────────────
+            // STATE (localStorage)
+            // ──────────────────────────────────────
+            const STORAGE_KEY = 'osce_tracker_progress_v2';
+            let progressData = {}; // { "D_004-008": [false,false,false,false], ... }
+
+            function loadProgress() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        progressData = JSON.parse(raw);
+                    }
+                } catch (e) {
+                    progressData = {};
+                }
+                // Ensure all keys exist
+                sections.forEach(section => {
+                    section.files.forEach(file => {
+                        const key = section.prefix + '_' + file.range;
+                        if (!progressData[key] || !Array.isArray(progressData[key]) || progressData[
+                                key].length !== 4) {
+                            progressData[key] = [false, false, false, false];
+                        }
+                    });
+                });
+                saveProgress();
+            }
+
+            function saveProgress() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData));
+                } catch (e) {
+                    showToast('⚠️ Could not save progress (storage full or unavailable)');
+                }
+            }
+
+            function getProgress(key) {
+                return progressData[key] || [false, false, false, false];
+            }
+
+            function setProgress(key, stageIndex, value) {
+                if (!progressData[key]) progressData[key] = [false, false, false, false];
+                progressData[key][stageIndex] = value;
+                saveProgress();
+            }
+
+            // ──────────────────────────────────────
+            // BUILD UI
+            // ──────────────────────────────────────
+            const sectionsContainer = document.getElementById('sectionsContainer');
+
+            function buildAllSections() {
+                sectionsContainer.innerHTML = '';
+                sections.forEach((section, secIdx) => {
+                    const card = document.createElement('div');
+                    card.className = 'section-card';
+                    card.setAttribute('data-section-id', section.id);
+
+                    // Header
+                    const header = document.createElement('div');
+                    header.className = 'section-header';
+                    header.innerHTML = `
+                        <div class="section-title-area">
+                            <span class="section-badge ${section.badgeClass}">${section.badge}</span>
+                            <span class="section-title">${section.title}</span>
+                        </div>
+                        <div class="section-meta">
+                            <span class="section-file-count">${section.files.length} files</span>
+                            <div class="mini-bar"><div class="mini-bar-fill" id="miniBar_${section.id}"></div></div>
+                            <span class="section-pct" id="sectionPct_${section.id}">0%</span>
+                            <span class="collapse-arrow">▼</span>
+                        </div>
+                    `;
+                    header.addEventListener('click', function(e) {
+                        // Don't toggle if clicking a button or checkbox inside
+                        if (e.target.closest('button') || e.target.closest('.check-circle')) return;
+                        toggleSection(card);
+                    });
+                    card.appendChild(header);
+
+                    // Body
+                    const body = document.createElement('div');
+                    body.className = 'section-body';
+                    body.id = 'body_' + section.id;
+                    body.style.maxHeight = '8000px'; // tall enough
+                    body.innerHTML = buildTableHTML(section);
+                    card.appendChild(body);
+
+                    sectionsContainer.appendChild(card);
+
+                    // Attach checkbox listeners
+                    attachCheckboxListeners(body, section);
+                });
+                updateAllStats();
+                updateAllMiniBars();
+            }
+
+            function buildTableHTML(section) {
+                let html = '<div class="table-wrap"><table><thead><tr>';
+                html += '<th>#</th>';
+                html += '<th>File (Pages)</th>';
+                html += '<th>Topic / Content</th>';
+                for (let i = 0; i < 4; i++) {
+                    html +=
+                        `<th class="check-col col-${stageClasses[i]}" title="${stageLabels[i]}">${stageSymbols[i]}<br><small>${stageLabels[i]}</small></th>`;
+                }
+                html += '<th>Done</th>';
+                html += '</tr></thead><tbody>';
+
+                section.files.forEach((file, idx) => {
+                    const key = section.prefix + '_' + file.range;
+                    const prog = getProgress(key);
+                    const checkedCount = prog.filter(Boolean).length;
+                    const rowPct = Math.round((checkedCount / 4) * 100);
+                    const rowClass = (idx % 2 === 1) ? ' row-alt' : '';
+                    const topicDisplay = file.topic ?
+                        `<span class="file-topic">${escapeHTML(file.topic)}</span>` :
+                        `<span class="file-topic empty">— details not listed —</span>`;
+
+                    html += `<tr class="tracker-row${rowClass}" data-key="${key}" data-section="${section.id}">`;
+                    html += `<td class="file-num">${idx + 1}</td>`;
+                    html += `<td class="file-range">${file.range}</td>`;
+                    html += `<td>${topicDisplay}</td>`;
+                    for (let i = 0; i < 4; i++) {
+                        const checked = prog[i];
+                        const sc = stageClasses[i];
+                        html +=
+                            `<td class="check-col"><div class="check-circle ${sc}${checked ? ' checked' : ''}" data-stage="${i}" data-key="${key}" data-tooltip="${stageLabels[i]}" role="checkbox" aria-checked="${checked}" tabindex="0"><span class="check-symbol">✓</span></div></td>`;
+                    }
+                    html +=
+                        `<td class="row-progress-cell" style="color:${rowPct === 100 ? '#2ea87a' : rowPct > 0 ? '#e8963a' : '#b0bec5'}">${rowPct}%</td>`;
+                    html += '</tr>';
+                });
+
+                html += '</tbody></table></div>';
+                return html;
+            }
+
+            function attachCheckboxListeners(body, section) {
+                const circles = body.querySelectorAll('.check-circle');
+                circles.forEach(circle => {
+                    circle.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const stageIdx = parseInt(this.getAttribute('data-stage'));
+                        const key = this.getAttribute('data-key');
+                        const current = getProgress(key);
+                        const newVal = !current[stageIdx];
+                        setProgress(key, stageIdx, newVal);
+
+                        // Update visual
+                        if (newVal) {
+                            this.classList.add('checked');
+                            this.setAttribute('aria-checked', 'true');
+                        } else {
+                            this.classList.remove('checked');
+                            this.setAttribute('aria-checked', 'false');
+                        }
+
+                        // Update row progress cell
+                        updateRowProgressCell(key);
+                        updateAllStats();
+                        updateAllMiniBars();
+                    });
+
+                    // Keyboard accessibility
+                    circle.addEventListener('keydown', function(e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            this.click();
+                        }
+                    });
+                });
+            }
+
+            function updateRowProgressCell(key) {
+                const prog = getProgress(key);
+                const checkedCount = prog.filter(Boolean).length;
+                const rowPct = Math.round((checkedCount / 4) * 100);
+                const rows = document.querySelectorAll(`tr.tracker-row[data-key="${key}"]`);
+                rows.forEach(row => {
+                    const cell = row.querySelector('.row-progress-cell');
+                    if (cell) {
+                        cell.textContent = rowPct + '%';
+                        cell.style.color = rowPct === 100 ? '#2ea87a' : rowPct > 0 ? '#e8963a' :
+                            '#b0bec5';
+                    }
+                });
+            }
+
+            // ──────────────────────────────────────
+            // SECTION COLLAPSE
+            // ──────────────────────────────────────
+            function toggleSection(card) {
+                const header = card.querySelector('.section-header');
+                const body = card.querySelector('.section-body');
+                const isCollapsed = header.classList.contains('collapsed');
+                if (isCollapsed) {
+                    header.classList.remove('collapsed');
+                    body.classList.remove('hidden');
+                    body.style.maxHeight = '8000px';
+                } else {
+                    header.classList.add('collapsed');
+                    body.classList.add('hidden');
+                    body.style.maxHeight = '0px';
+                }
+            }
+
+            function collapseAll() {
+                document.querySelectorAll('.section-card').forEach(card => {
+                    const header = card.querySelector('.section-header');
+                    const body = card.querySelector('.section-body');
+                    header.classList.add('collapsed');
+                    body.classList.add('hidden');
+                    body.style.maxHeight = '0px';
+                });
+                showToast('All sections collapsed');
+            }
+
+            function expandAll() {
+                document.querySelectorAll('.section-card').forEach(card => {
+                    const header = card.querySelector('.section-header');
+                    const body = card.querySelector('.section-body');
+                    header.classList.remove('collapsed');
+                    body.classList.remove('hidden');
+                    body.style.maxHeight = '8000px';
+                });
+                showToast('All sections expanded');
+            }
+
+            // ──────────────────────────────────────
+            // STATS
+            // ──────────────────────────────────────
+            function updateAllStats() {
+                let totalBoxes = 0;
+                let checkedBoxes = 0;
+                let fullyMastered = 0;
+                let inProgress = 0;
+
+                sections.forEach(section => {
+                    section.files.forEach(file => {
+                        const key = section.prefix + '_' + file.range;
+                        const prog = getProgress(key);
+                        const checked = prog.filter(Boolean).length;
+                        totalBoxes += 4;
+                        checkedBoxes += checked;
+                        if (checked === 4) fullyMastered++;
+                        if (checked > 0 && checked < 4) inProgress++;
+                    });
+                });
+
+                const totalFiles = dynamicFiles.length + staticFiles.length;
+                const overallPct = totalBoxes > 0 ? Math.round((checkedBoxes / totalBoxes) * 100) : 0;
+
+                document.getElementById('statTotal').textContent = totalFiles;
+                document.getElementById('statMastered').textContent = fullyMastered;
+                document.getElementById('statInProgress').textContent = inProgress;
+                document.getElementById('statPct').textContent = overallPct + '%';
+
+                // Overall progress bar
+                document.getElementById('overallProgressBar').style.width = overallPct + '%';
+                document.getElementById('overallProgressPct').textContent = overallPct + '%';
+            }
+
+            function updateAllMiniBars() {
+                sections.forEach(section => {
+                    let totalBoxes = 0;
+                    let checkedBoxes = 0;
+                    section.files.forEach(file => {
+                        const key = section.prefix + '_' + file.range;
+                        const prog = getProgress(key);
+                        checkedBoxes += prog.filter(Boolean).length;
+                        totalBoxes += 4;
+                    });
+                    const pct = totalBoxes > 0 ? Math.round((checkedBoxes / totalBoxes) * 100) : 0;
+                    const miniBar = document.getElementById('miniBar_' + section.id);
+                    const sectionPct = document.getElementById('sectionPct_' + section.id);
+                    if (miniBar) {
+                        const fill = miniBar.querySelector('.mini-bar-fill');
+                        if (fill) fill.style.width = pct + '%';
+                    }
+                    if (sectionPct) sectionPct.textContent = pct + '%';
+                });
+            }
+
+            // ──────────────────────────────────────
+            // SEARCH / FILTER
+            // ──────────────────────────────────────
+            function filterRows() {
+                const query = document.getElementById('searchInput').value.toLowerCase().trim();
+                const rows = document.querySelectorAll('.tracker-row');
+                let visibleCount = 0;
+                const affectedSections = new Set();
+
+                rows.forEach(row => {
+                    const key = row.getAttribute('data-key') || '';
+                    const sectionId = row.getAttribute('data-section') || '';
+                    const topicCell = row.querySelector('.file-topic');
+                    const topicText = topicCell ? topicCell.textContent.toLowerCase() : '';
+                    const rangeText = key.replace(/^[DS]_/, '').toLowerCase();
+                    const fullText = rangeText + ' ' + topicText + ' ' + key.toLowerCase();
+
+                    if (!query || fullText.includes(query)) {
+                        row.style.display = '';
+                        visibleCount++;
+                        affectedSections.add(sectionId);
+                    } else {
+                        row.style.display = 'none';
+                        affectedSections.add(sectionId);
+                    }
+                });
+
+                // Show/hide no results message
+                const noResults = document.getElementById('noResults');
+                if (visibleCount === 0) {
+                    noResults.style.display = 'block';
+                } else {
+                    noResults.style.display = 'none';
+                }
+
+                // Expand affected sections
+                affectedSections.forEach(sectionId => {
+                    const card = document.querySelector(`.section-card[data-section-id="${sectionId}"]`);
+                    if (card) {
+                        const header = card.querySelector('.section-header');
+                        const body = card.querySelector('.section-body');
+                        if (header.classList.contains('collapsed') && query) {
+                            header.classList.remove('collapsed');
+                            body.classList.remove('hidden');
+                            body.style.maxHeight = '8000px';
+                        }
+                    }
+                });
+            }
+
+            // ──────────────────────────────────────
+            // EXPORT
+            // ──────────────────────────────────────
+            function exportProgress() {
+                let summary = 'OSCE Internal Medicine - Progress Summary\n';
+                summary += '='.repeat(50) + '\n\n';
+
+                sections.forEach(section => {
+                    summary += `📁 ${section.title}\n`;
+                    summary += '-'.repeat(40) + '\n';
+                    let secChecked = 0;
+                    let secTotal = 0;
+                    section.files.forEach((file, idx) => {
+                        const key = section.prefix + '_' + file.range;
+                        const prog = getProgress(key);
+                        const checked = prog.filter(Boolean).length;
+                        secChecked += checked;
+                        secTotal += 4;
+                        const stagesStr = prog.map((v, i) => v ? `[✓ ${stageLabels[i]}]` :
+                            `[  ${stageLabels[i]}]`).join(' ');
+                        const topicStr = file.topic || '(no details)';
+                        summary +=
+                            `  ${idx+1}. Pages ${file.range} | ${stagesStr} | ${Math.round((checked/4)*100)}% | ${topicStr}\n`;
+                    });
+                    summary += `  → Section: ${Math.round((secChecked/secTotal)*100)}% complete\n\n`;
+                });
+
+                // Overall
+                let allChecked = 0;
+                let allTotal = 0;
+                sections.forEach(s => s.files.forEach(f => {
+                    const k = s.prefix + '_' + f.range;
+                    allChecked += getProgress(k).filter(Boolean).length;
+                    allTotal += 4;
+                }));
+                summary += `🏆 OVERALL: ${Math.round((allChecked/allTotal)*100)}% complete\n`;
+
+                navigator.clipboard.writeText(summary).then(() => {
+                    showToast('📋 Summary copied to clipboard!');
+                }).catch(() => {
+                    showToast('⚠️ Could not copy. Check console for summary.');
+                    console.log(summary);
+                });
+            }
+
+            // ──────────────────────────────────────
+            // RESET
+            // ──────────────────────────────────────
+            function resetProgress() {
+                if (confirm(
+                        'Are you sure you want to reset ALL progress?\n\nThis will clear all checkboxes across both collections. This cannot be undone.'
+                        )) {
+                    progressData = {};
+                    sections.forEach(section => {
+                        section.files.forEach(file => {
+                            const key = section.prefix + '_' + file.range;
+                            progressData[key] = [false, false, false, false];
+                        });
+                    });
+                    saveProgress();
+                    buildAllSections();
+                    updateAllStats();
+                    updateAllMiniBars();
+                    document.getElementById('searchInput').value = '';
+                    document.getElementById('noResults').style.display = 'none';
+                    showToast('🔄 All progress has been reset');
+                }
+            }
+
+            // ──────────────────────────────────────
+            // TOAST
+            // ──────────────────────────────────────
+            let toastTimeout;
+
+            function showToast(message) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2200);
+            }
+
+            // ──────────────────────────────────────
+            // HELPERS
+            // ──────────────────────────────────────
+            function escapeHTML(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // ──────────────────────────────────────
+            // INIT
+            // ──────────────────────────────────────
+            function init() {
+                loadProgress();
+                buildAllSections();
+                updateAllStats();
+                updateAllMiniBars();
+
+                // Expose functions globally
+                window.expandAll = expandAll;
+                window.collapseAll = collapseAll;
+                window.exportProgress = exportProgress;
+                window.resetProgress = resetProgress;
+                window.filterRows = filterRows;
+            }
+
+            // Run on DOM ready
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</body>
+</html>
